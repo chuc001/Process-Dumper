@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="driver">
+      <UniqueIdentifier>{2B8D5F31-AC4E-4B92-8D67-1F3E85C9A422}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="shared">
+      <UniqueIdentifier>{6FC19D75-E082-4FD6-C1AB-5D72C903E866}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\driver\driver.h">
+      <Filter>driver</Filter>
+    </ClInclude>
+    <ClInclude Include="include\driver\ntdecls.h">
+      <Filter>driver</Filter>
+    </ClInclude>
+    <ClInclude Include="include\driver\target.h">
+      <Filter>driver</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\enitypoint.cpp">
+      <Filter>driver</Filter>
+    </ClCompile>
+    <ClCompile Include="src\memory.cpp">
+      <Filter>driver</Filter>
+    </ClCompile>
+    <ClCompile Include="src\module.cpp">
+      <Filter>driver</Filter>
+    </ClCompile>
+    <ClCompile Include="src\process.cpp">
+      <Filter>driver</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Inf Include="ProcessDumperDrv.inf" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,193 @@
+#pragma once
+
+#ifdef _KERNEL_MODE
+
+#include <ntddk.h>
+
+#else
+
+#include <Windows.h>
+
+#include <winioctl.h>
+#include <winternl.h>
+
+#ifndef STATUS_SUCCESS
+#define STATUS_SUCCESS ((NTSTATUS)0x00000000L)
+#endif
+
+#ifndef STATUS_ACCESS_DENIED
+#define STATUS_ACCESS_DENIED ((NTSTATUS)0xC0000022L)
+#endif
+
+#ifndef STATUS_INVALID_PROCESS
+#define STATUS_INVALID_PROCESS ((NTSTATUS)0xC00000A5L)
+#endif
+
+#endif
+
+#pragma pack ( push, 1 )
+
+#define PD_DEVICE_NAME      L"\\Device\\PdMemSvc"
+#define PD_DOS_DEVICE_NAME  L"\\DosDevices\\PdMemSvc"
+#define PD_USER_DEVICE_NAME L"\\\\.\\PdMemSvc"
+
+#define PD_PAGE_SIZE            0x1000
+#define PD_MAX_READ_SIZE        0x1000
+#define PD_MAX_PATH_LENGTH      260
+#define PD_MAX_PROTECTION_QUERY 0x10000
+#define PD_MAX_MODULE_RECORDS   512
+#define PD_MAX_REGION_RECORDS   8192
+
+#define PD_SOURCE_NONE 0
+#define PD_SOURCE_PEB  1
+#define PD_SOURCE_VAD  2
+
+#define PD_FLAG_NONE            0x00000000
+#define PD_FLAG_FORCE_UNPROTECT 0x00000001
+#define PD_FLAG_FAULT_IN        0x00000002
+#define PD_FLAG_NO_RESTORE      0x00000008
+
+#define PD_PAGE_STATE_COMMITTED 0x01
+#define PD_PAGE_STATE_RESERVED  0x02
+#define PD_PAGE_FLAG_GUARD      0x04
+#define PD_PAGE_FLAG_NOACCESS   0x08
+#define PD_PAGE_FLAG_EXECUTE    0x10
+#define PD_PAGE_FLAG_WRITABLE   0x20
+#define PD_PAGE_FLAG_READABLE   0x40
+
+#define PD_MAIN_FLAG_NAME_MATCH    0x00000001
+#define PD_MAIN_FLAG_BASE_MATCH    0x00000002
+#define PD_MAIN_FLAG_SYNTHESIZED   0x00000004
+#define PD_MAIN_FLAG_PEB_OK        0x00000008
+#define PD_MAIN_FLAG_HEADER_OK     0x00000010
+#define PD_MAIN_FLAG_REGION_SIZE   0x00000020
+#define PD_MAIN_FLAG_NO_PEB        0x00000040
+#define PD_MAIN_FLAG_NO_IMAGE_BASE 0x00000080
+#define PD_MAIN_FLAG_NO_SIZE       0x00000100
+#define PD_MAIN_FLAG_FULL          0x00000200
+
+typedef struct _PD_MEMORY_REQUEST
+{
+    ULONG process_id;
+    ULONG64 address;
+    ULONG size;
+    ULONG flags;
+} PD_MEMORY_REQUEST, * PPD_MEMORY_REQUEST;
+
+typedef struct _PD_MEMORY_RESPONSE
+{
+    NTSTATUS status;
+    ULONG bytes_processed;
+    ULONG flags;
+    UCHAR data[1];
+} PD_MEMORY_RESPONSE, * PPD_MEMORY_RESPONSE;
+
+typedef struct _PD_PROTECTION_REQUEST
+{
+    ULONG process_id;
+    ULONG64 address;
+    ULONG size;
+} PD_PROTECTION_REQUEST, * PPD_PROTECTION_REQUEST;
+
+typedef struct _PD_PROTECTION_RESPONSE
+{
+    NTSTATUS status;
+    ULONG page_count;
+    ULONG page_size;
+    UCHAR protections[1];
+} PD_PROTECTION_RESPONSE, * PPD_PROTECTION_RESPONSE;
+
+typedef struct _PD_PROTECT_REQUEST
+{
+    ULONG process_id;
+    ULONG64 address;
+    ULONG size;
+    ULONG protection;
+    ULONG restore;
+} PD_PROTECT_REQUEST, * PPD_PROTECT_REQUEST;
+
+typedef struct _PD_PROTECT_RESPONSE
+{
+    NTSTATUS status;
+    ULONG64 old_protection;
+} PD_PROTECT_RESPONSE, * PPD_PROTECT_RESPONSE;
+
+typedef struct _PD_ENUM_MODULES_REQUEST
+{
+    ULONG process_id;
+    ULONG capacity;
+} PD_ENUM_MODULES_REQUEST, * PPD_ENUM_MODULES_REQUEST;
+
+typedef struct _PD_MODULE_RECORD
+{
+    ULONG64 base;
+    ULONG size;
+    ULONG protection;
+    CHAR path[PD_MAX_PATH_LENGTH];
+} PD_MODULE_RECORD, * PPD_MODULE_RECORD;
+
+typedef struct _PD_ENUM_DIAGNOSTICS
+{
+    ULONG64 peb;
+    ULONG64 ldr;
+    ULONG64 head;
+    ULONG64 first;
+    ULONG64 main_base;
+    ULONG   probe;
+    ULONG   visited;
+    ULONG   valid;
+    ULONG   source;
+    ULONG   main_flags;
+    CHAR    image_path[PD_MAX_PATH_LENGTH];
+} PD_ENUM_DIAGNOSTICS, * PPD_ENUM_DIAGNOSTICS;
+
+typedef struct _PD_ENUM_MODULES_RESPONSE
+{
+    NTSTATUS status;
+    ULONG total;
+    PD_ENUM_DIAGNOSTICS diagnostics;
+    PD_MODULE_RECORD records[1];
+} PD_ENUM_MODULES_RESPONSE, * PPD_ENUM_MODULES_RESPONSE;
+
+typedef struct _PD_REGION_RECORD
+{
+    ULONG64 base;
+    ULONG64 size;
+    ULONG   protect;
+    ULONG   type;
+    ULONG   state;
+    ULONG   reserved;
+} PD_REGION_RECORD, * PPD_REGION_RECORD;
+
+typedef struct _PD_ENUM_REGIONS_REQUEST
+{
+    ULONG process_id;
+    ULONG capacity;
+} PD_ENUM_REGIONS_REQUEST, * PPD_ENUM_REGIONS_REQUEST;
+
+typedef struct _PD_ENUM_REGIONS_RESPONSE
+{
+    NTSTATUS status;
+    ULONG total;
+    PD_REGION_RECORD records[1];
+} PD_ENUM_REGIONS_RESPONSE, * PPD_ENUM_REGIONS_RESPONSE;
+
+typedef struct _PD_CONTROL_REQUEST
+{
+    ULONG process_id;
+} PD_CONTROL_REQUEST, * PPD_CONTROL_REQUEST;
+
+typedef struct _PD_CONTROL_RESPONSE
+{
+    NTSTATUS status;
+} PD_CONTROL_RESPONSE, * PPD_CONTROL_RESPONSE;
+
+#define IOCTL_PD_READ_MEMORY      CTL_CODE ( FILE_DEVICE_UNKNOWN, 0x902, METHOD_BUFFERED, FILE_ANY_ACCESS )
+#define IOCTL_PD_QUERY_PROTECTION CTL_CODE ( FILE_DEVICE_UNKNOWN, 0x905, METHOD_BUFFERED, FILE_ANY_ACCESS )
+#define IOCTL_PD_PROTECT_MEMORY   CTL_CODE ( FILE_DEVICE_UNKNOWN, 0x906, METHOD_BUFFERED, FILE_ANY_ACCESS )
+#define IOCTL_PD_ENUM_MODULES     CTL_CODE ( FILE_DEVICE_UNKNOWN, 0x90D, METHOD_BUFFERED, FILE_ANY_ACCESS )
+#define IOCTL_PD_ENUM_REGIONS     CTL_CODE ( FILE_DEVICE_UNKNOWN, 0x910, METHOD_BUFFERED, FILE_ANY_ACCESS )
+#define IOCTL_PD_SUSPEND_PROCESS  CTL_CODE ( FILE_DEVICE_UNKNOWN, 0x90E, METHOD_BUFFERED, FILE_ANY_ACCESS )
+#define IOCTL_PD_RESUME_PROCESS   CTL_CODE ( FILE_DEVICE_UNKNOWN, 0x90F, METHOD_BUFFERED, FILE_ANY_ACCESS )
+
+#pragma pack ( pop )
